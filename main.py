@@ -11,7 +11,7 @@ app = FastAPI(title="Simple Grok Proxy API")
 # Pydantic model for request body
 class PromptRequest(BaseModel):
     prompt: str
-    model: str = "grok-4"          # or grok-4.1-fast, grok-3, etc. Check current models in xAI docs
+    model: str = "grok-4"
     temperature: float = 0.7
     max_tokens: int = 1024
 
@@ -23,6 +23,8 @@ client = OpenAI(
 
 @app.post("/ask")
 async def ask_grok(request: PromptRequest):
+    print("Request received:")
+    print(request)
     if not os.getenv("XAI_API_KEY"):
         raise HTTPException(status_code=500, detail="XAI_API_KEY environment variable is not set")
 

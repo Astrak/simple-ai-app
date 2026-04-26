@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Champagne Shop</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Jost", sans-serif;
+        background: #0e0b08;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #f5f0e8;
+      }
+
+      .page-center {
+        text-align: center;
+      }
+
+      .page-title {
+        font-family: "Cormorant Garamond", serif;
+        font-size: clamp(2rem, 5vw, 3.5rem);
+        font-weight: 300;
+        letter-spacing: 0.2em;
+        color: #c9a96e;
+        margin-bottom: 0.3em;
+      }
+
+      .page-subtitle {
+        font-size: 0.8rem;
+        font-weight: 300;
+        letter-spacing: 0.3em;
+        color: #8a7a5a;
+        text-transform: uppercase;
+      }
+
+      /* ── Trigger button ── */
+      #chat-trigger {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: #c9a96e;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 20px rgba(201, 169, 110, 0.35);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        z-index: 100;
+      }
+
+      #chat-trigger:hover {
+        transform: scale(1.08);
+        box-shadow: 0 6px 28px rgba(201, 169, 110, 0.5);
+      }
+
+      #chat-trigger svg {
+        width: 24px;
+        height: 24px;
+        fill: #0e0b08;
+        transition: opacity 0.2s;
+      }
+
+      #chat-trigger .icon-close {
+        display: none;
+      }
+
+      #chat-trigger.open .icon-chat {
+        display: none;
+      }
+      #chat-trigger.open .icon-close {
+        display: block;
+      }
+
+      /* ── Chatbox panel ── */
+      #chatbox {
+        position: fixed;
+        bottom: 92px;
+        right: 24px;
+        width: 360px;
+        max-height: 540px;
+        background: #16120e;
+        border: 1px solid #3a2f1e;
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 16px 60px rgba(0, 0, 0, 0.6);
+        transform: translateY(16px) scale(0.97);
+        opacity: 0;
+        pointer-events: none;
+        transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+          opacity 0.22s ease;
+        z-index: 99;
+      }
+
+      #chatbox.open {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+        pointer-events: all;
+      }
+
+      /* Mobile: full bottom width */
+      @media (max-width: 480px) {
+        #chatbox {
+          right: 0;
+          left: 0;
+          bottom: 0;
+          width: 100%;
+          border-radius: 20px 20px 0 0;
+          max-height: 80vh;
+        }
+        #chat-trigger {
+          bottom: 20px;
+          right: 20px;
+        }
+      }
+
+      .chat-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid #3a2f1e;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .chat-header-icon {
+        width: 36px;
+        height: 36px;
+        background: #c9a96e22;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+      }
+
+      .chat-header-text h3 {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 1rem;
+        font-weight: 400;
+        color: #c9a96e;
+        letter-spacing: 0.05em;
+      }
+
+      .chat-header-text p {
+        font-size: 0.7rem;
+        color: #7a6a4a;
+        letter-spacing: 0.05em;
+        margin-top: 1px;
+      }
+
+      /* ── Messages ── */
+      #chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        scrollbar-width: thin;
+        scrollbar-color: #3a2f1e transparent;
+      }
+
+      .msg {
+        max-width: 85%;
+        padding: 10px 14px;
+        border-radius: 12px;
+        font-size: 0.85rem;
+        line-height: 1.55;
+        animation: fadeUp 0.25s ease forwards;
+      }
+
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .msg.bot {
+        background: #221c12;
+        border: 1px solid #3a2f1e;
+        color: #e8dfc8;
+        align-self: flex-start;
+        border-bottom-left-radius: 4px;
+      }
+
+      .msg.user {
+        background: #c9a96e;
+        color: #0e0b08;
+        align-self: flex-end;
+        border-bottom-right-radius: 4px;
+        font-weight: 500;
+      }
+
+      /* ── Choice buttons ── */
+      .choices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 4px;
+      }
+
+      .choice-btn {
+        background: transparent;
+        border: 1px solid #c9a96e66;
+        color: #c9a96e;
+        padding: 7px 14px;
+        border-radius: 20px;
+        font-family: "Jost", sans-serif;
+        font-size: 0.78rem;
+        font-weight: 400;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s, color 0.15s;
+      }
+
+      .choice-btn:hover {
+        background: #c9a96e18;
+        border-color: #c9a96e;
+      }
+
+      .choice-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+
+      /* ── Loader dots ── */
+      .typing {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 12px 16px;
+      }
+
+      .typing span {
+        width: 6px;
+        height: 6px;
+        background: #c9a96e;
+        border-radius: 50%;
+        opacity: 0.4;
+        animation: blink 1.2s infinite;
+      }
+
+      .typing span:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .typing span:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+
+      @keyframes blink {
+        0%,
+        80%,
+        100% {
+          opacity: 0.2;
+          transform: scale(0.85);
+        }
+        40% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      /* ── Result card ── */
+      .result-card {
+        background: #221c12;
+        border: 1px solid #c9a96e44;
+        border-radius: 10px;
+        padding: 14px;
+        margin-top: 4px;
+      }
+
+      .result-card h4 {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 1.05rem;
+        color: #c9a96e;
+        font-weight: 400;
+        margin-bottom: 4px;
+      }
+
+      .result-card p {
+        font-size: 0.78rem;
+        color: #b0a080;
+        line-height: 1.5;
+      }
+
+      .result-card .price {
+        margin-top: 8px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: #e8dfc8;
+      }
+
+      .result-card .add-btn {
+        margin-top: 10px;
+        background: #c9a96e;
+        color: #0e0b08;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-family: "Jost", sans-serif;
+        font-size: 0.78rem;
+        font-weight: 500;
+        cursor: pointer;
+        letter-spacing: 0.04em;
+        transition: opacity 0.15s;
+      }
+
+      .result-card .add-btn:hover {
+        opacity: 0.85;
+      }
+
+      /* ── Restart link ── */
+      .restart-btn {
+        background: none;
+        border: none;
+        color: #7a6a4a;
+        font-size: 0.75rem;
+        cursor: pointer;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        align-self: center;
+        margin-top: 4px;
+        font-family: "Jost", sans-serif;
+      }
+
+      .restart-btn:hover {
+        color: #c9a96e;
+      }
+
+      /* ── Error ── */
+      .msg.error {
+        background: #2a1010;
+        border-color: #6a2020;
+        color: #e09090;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-center">
+      <p class="page-subtitle">Maison</p>
+      <h1 class="page-title">Les Bulles d'Or</h1>
+      <p class="page-subtitle" style="margin-top: 0.5em; font-size: 0.7rem">
+        Cave à Champagne
+      </p>
+    </div>
+
+    <!-- ── Trigger button ── -->
+    <button
+      id="chat-trigger"
+      onclick="toggleChat()"
+      aria-label="Ouvrir le conseiller champagne"
+    >
+      <svg
+        class="icon-chat"
+        viewBox="0 0 24 24"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M20 2H4a2 2 0 00-2 2v18l4-4h14a2 2 0 002-2V4a2 2 0 00-2-2zm-2 10H6v-2h12v2zm0-4H6V6h12v2z"
+        />
+      </svg>
+      <svg
+        class="icon-close"
+        viewBox="0 0 24 24"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+        />
+      </svg>
+    </button>
+
+    <!-- ── Chatbox ── -->
+    <div id="chatbox" role="dialog" aria-label="Conseiller Champagne">
+      <div class="chat-header">
+        <div class="chat-header-icon">🍾</div>
+        <div class="chat-header-text">
+          <h3>Conseiller Champagne</h3>
+          <p>Je vous aide à trouver votre cuvée</p>
+        </div>
+      </div>
+      <div id="chat-messages"></div>
+    </div>
+
+    <script>
+      // ── State ──
+      const state = { step: 0, price: null, category: null };
+
+      const STEPS = [
+        {
+          bot: "Bienvenue ! Je suis votre conseiller en champagne. Pour commencer, quel est votre budget ?",
+          choices: [
+            { label: "Jusqu'à 30 €", value: 30 },
+            { label: "Jusqu'à 40 €", value: 40 },
+            { label: "Jusqu'à 60 €", value: 60 },
+            { label: "Peu importe", value: null },
+          ],
+        },
+        {
+          bot: "Excellent choix. Quelle catégorie vous attire ?",
+          choices: [
+            { label: "Millésimé", value: "millésimé" },
+            { label: "Grand Cru", value: "grand cru" },
+            { label: "Premier Cru", value: "premier cru" },
+            { label: "Brut Sans Année", value: "brut sans année" },
+            { label: "Blanc de Blancs", value: "blanc de blancs" },
+            { label: "Blanc de Noirs", value: "blanc de noirs" },
+            { label: "Rosé", value: "rosé" },
+            { label: "Peu importe", value: null },
+          ],
+        },
+      ];
+
+      // ── Toggle ──
+      function toggleChat() {
+        const box = document.getElementById("chatbox");
+        const btn = document.getElementById("chat-trigger");
+        const isOpen = box.classList.toggle("open");
+        btn.classList.toggle("open", isOpen);
+        if (isOpen && state.step === 0) {
+          setTimeout(startFlow, 180);
+        }
+      }
+
+      // ── Append a bot or user message ──
+      function addMsg(text, type = "bot") {
+        const el = document.createElement("div");
+        el.className = `msg ${type}`;
+        el.textContent = text;
+        document.getElementById("chat-messages").appendChild(el);
+        scrollToBottom();
+        return el;
+      }
+
+      function addErrorMsg(text) {
+        const el = document.createElement("div");
+        el.className = "msg error";
+        el.textContent = text;
+        document.getElementById("chat-messages").appendChild(el);
+        scrollToBottom();
+      }
+
+      function scrollToBottom() {
+        const el = document.getElementById("chat-messages");
+        el.scrollTop = el.scrollHeight;
+      }
+
+      // ── Typing indicator ──
+      function showTyping() {
+        const el = document.createElement("div");
+        el.className = "msg bot typing";
+        el.id = "typing-indicator";
+        el.innerHTML = "<span></span><span></span><span></span>";
+        document.getElementById("chat-messages").appendChild(el);
+        scrollToBottom();
+      }
+
+      function hideTyping() {
+        const el = document.getElementById("typing-indicator");
+        if (el) el.remove();
+      }
+
+      // ── Render choices ──
+      function addChoices(choices, onPick) {
+        const wrap = document.createElement("div");
+        wrap.className = "choices";
+        choices.forEach((c) => {
+          const btn = document.createElement("button");
+          btn.className = "choice-btn";
+          btn.textContent = c.label;
+          btn.onclick = () => {
+            wrap
+              .querySelectorAll(".choice-btn")
+              .forEach((b) => (b.disabled = true));
+            onPick(c);
+          };
+          wrap.appendChild(btn);
+        });
+        document.getElementById("chat-messages").appendChild(wrap);
+        scrollToBottom();
+      }
+
+      // ── Flow ──
+      function startFlow() {
+        askStep(0);
+      }
+
+      function askStep(idx) {
+        state.step = idx;
+        const step = STEPS[idx];
+        showTyping();
+        setTimeout(() => {
+          hideTyping();
+          addMsg(step.bot, "bot");
+          addChoices(step.choices, (choice) => handleChoice(idx, choice));
+        }, 600);
+      }
+
+      function handleChoice(stepIdx, choice) {
+        addMsg(choice.label, "user");
+
+        if (stepIdx === 0) {
+          state.price = choice.value;
+          setTimeout(() => askStep(1), 300);
+        } else if (stepIdx === 1) {
+          state.category = choice.value;
+          setTimeout(fetchRecommendation, 300);
+        }
+      }
+
+      // ── API call ──
+      async function fetchRecommendation() {
+        showTyping();
+
+        const payload = {
+          prompt: `Tu es maintenant le chatbot de l'Ambassade Champenoise, ChampeniA. Un utilisateur cherche un champagne ${
+            state.price ? "de prix maximum " + state.price : ""
+          } ${
+            state.category ? "dans la catégorie " + state.category : ""
+          } adapté à ses besoins. Parmi la liste suivante, trouve un unique produit qui correspond, en t'exprimant comme un vrai sommelier :
+                Nom	Vignoble	Village	Cuvée	Assemblage	Millésimé 	Certification	Vinification	Vieillissement 	Dosage	Notes de dégustation	Accords mets et vin	Occasion	Budget
+      LACROIX	Vallée de la Marne	Châtillon sur Marne	Grande Réserve	60% Pinot Noir, 20% Meunier, 20% Chardonnay	non	HVE	Cuve inox	4 ans	7gr/L (brut)	Fruité, floral, gourmand	Toasts, saumon, foie gras, mets truffés	Apéritif, fête, dessert	30 €
+      LACROIX	Vallée de la Marne	Châtillon sur Marne	Tradition	70% Meunier, 15% Pinot Noir, 15% Chardonnay	non	HVE	Cuve inox	4 ans	7gr/L (brut)	Fruité, léger	Volaille, poisson, viandes blanches grillées 	Apéritif 	25 €
+      LACROIX	Vallée de la Marne	Châtillon sur Marne	Rosé de saignée	100% Meunier	non	HVE	Cuve inox	3 ans	0gr/L (brut nature)	Fruits rouges, poivré, épicé	Viandes légères, desserts aux fruits rouges, tartes	Dessert	30 €
+      LACROIX	Vallée de la Marne	Châtillon sur Marne	Millésime 2018	50% de Chardonnay, 25% de Pinot Noir, 25% de Meunier	oui	HVE	Cuve inox	7 ans	7gr/L (brut)	Fruits confis, fruité, grain de café	Suprême de volaille	Repas gastronomique	35 €
+      ROGER CONSTANT LERMAIRE	Vallée de la Marne	Cœur-de-la-Vallée	Brut Select	100% Meunier	non	non	Cuve inox	4 ans	6gr/l (brut)	Noisettes, amandes, frais, minéral, vanille	Risotto et veau marengo, poissons et crustacés	Apéritif et repas	35 €
+      ROGER CONSTANT LERMAIRE	Vallée de la Marne	Cœur-de-la-Vallée	Trianon	60% Pinot Noir, 40% Chardonnay	non	non	Cuve inox	4 ans	6gr/l (brut)	Noisettes, jasmin, citron, mirabelle	Produits de la mer, coquille Saint-Jacques et crustacés, foie gras chaud au ratafia	Gastronomique	50 €
+      ROGER CONSTANT LERMAIRE	Vallée de la Marne	Cœur-de-la-Vallée	Les Hautes Prières	100% Chardonnay (Blanc de Blancs)	oui	non	Fût de chêne	8 ans	6gr/l (brut)	Grillé, torréfié, cacao, floral, gingembre, bergamote	Poissons nobles (turbot, cabillaud), petit gibier et émincé de canard	Gastronomique	90 €
+      ROGER CONSTANT LERMAIRE	Vallée de la Marne	Cœur-de-la-Vallée	Rosé de saignée	50% Meunier, 50% Pinot Noir	non	non	Cuve inox	4 ans	6gr/l (brut)	orange, framboise, cerise, rose, miel, caramel, violette	Cailles farcies, le lapin, les magrets de canard mais aussi avec les salades de fruits, tarte meringue et biscuits roses	Dessert	40 €
+      GAUDINAT BOIVIN	Vallée de la Marne	Festigny	Origine	100% Meunier vieilles vignes	non	HVE/VDC	60% en foudre, 40% en cuve inox	5 ans	7.5gr/L (brut)	Gourmand, fruits exotiques, fruits secs, fruits confit, miel	Chèvre chaud, foie gras, côte de veau, viandes blanches	Repas gastronomique	60 €
+      GAUDINAT BOIVIN	Vallée de la Marne	Festigny	Tradition	75% Meunier, 12.5% Pinot Noir, 12.5% Chardonnay	non	HVE/VDC	Cuve inox	2 ans	9gr/L (brut)	Léger , frais, fruité	Desserts, fruits rouges	Cocktail, apéritif, dessert	22 €
+      GAUDINAT BOIVIN	Vallée de la Marne	Festigny	Millésime 2019	30% Meunier, 30% Chardonnay, 40% Pinot Noir	oui	HVE/VDC	Cuve inox	6 ans	7gr/L (brut)	Puissant, frais, élégant	Tapas, volailles en sauce, viandes blanches, risotto ou fromages à pâte molle	Apéritif	45 €
+      DOURDON VIEILLARD	Vallée de la Marne	Reuil	Instant Boisé	100% Meunier (Blanc de Noirs)	non	HVE/VDC	Cuve inox	3 ans	4gr/L (brut)	Gourmand, pommes cuites, de vanille, de réglisse, de noisette et de café	Viandes fumées, poisson grillé	Gastronomique	30 €
+      DOURDON VIEILLARD	Vallée de la Marne	Reuil	Instant Meunier	100% Meunier (Blanc de Noirs)	oui	HVE/VDC	Cuve inox	3 ans	7gr/L (brut)	Poire, abricot, fruits confits, citron, fruits confits	Poisson fumé, fromages	Apéritif	35 €
+      DOURDON VIEILLARD	Vallée de la Marne	Reuil	Blanc de blancs 	1000% Chardonnay ( Blanc de Blancs )	oui	HVE/VDC	Cuve inox	5 ans	8gr/L (brut)	Floral, léger	Poisson noble, fruits de mer	Apéritif, repas
+      ALAIN MERCIER	Autre	Passy-sur-Marne	Duramen	80% Chardonnay, 20% Pinot Meunier	non	BIO	Cuve inox et fût	4 ans	6gr/l (brut)	sous bois, vanillé, notes d’orange, de fruit à noyau et de cannelle 	Mets truffés, viandes	Repas
+      ALAIN MERCIER	Autre	Passy-sur-Marne	Holo	100% Chardonnay (Blanc de Blancs)	non	BIO	Cuve inox	5 ans	6gr/l (brut)	notes florales et discrètes précèdent l’arrivée d’arômes de menthol et de fougère	Poisson à chair blanche	Repas	30 €
+      ALAIN MERCIER	Autre	Passy-sur-Marne	Neon	100% Pinot Noir (Blanc de Noirs)	non	BIO	Cuve inox	3 ans	6gr/l (brut)	fruits blancs légèrement confits (pomme, poire) accompagnées d’une note de miel	Toasts, saumon	Apéritif	30 €`,
+        };
+
+        try {
+          const res = await fetch("http://51.44.21.86:8000/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          hideTyping();
+
+          if (!res.ok) throw new Error(`Erreur serveur : ${res.status}`);
+
+          const data = await res.json();
+          renderResult(data);
+        } catch (err) {
+          hideTyping();
+          addErrorMsg(
+            "Désolé, une erreur est survenue lors de la recherche. Veuillez réessayer."
+          );
+          console.error("Champagne API error:", err);
+          addRestartBtn();
+        }
+      }
+
+      // ── Render result ──
+      // Expects: { name, description, price, year? }
+      // Adapt to your actual API response shape.
+      function renderResult(data) {
+        addMsg("Voici ma sélection pour vous :", "bot");
+
+        const card = document.createElement("div");
+        card.className = "result-card";
+        card.innerHTML = `
+            <h4>${escHtml(data.name || "Cuvée sélectionnée")}</h4>
+            <p>${escHtml(data.description || "")}</p>
+            ${
+              data.price
+                ? `<p class="price">${escHtml(String(data.price))} €</p>`
+                : ""
+            }
+            <button class="add-btn">Ajouter au panier</button>
+          `;
+        card.querySelector(".add-btn").onclick = () => {
+          card.querySelector(".add-btn").textContent = "✓ Ajouté";
+          card.querySelector(".add-btn").disabled = true;
+        };
+        document.getElementById("chat-messages").appendChild(card);
+        scrollToBottom();
+
+        addRestartBtn();
+      }
+
+      function addRestartBtn() {
+        const btn = document.createElement("button");
+        btn.className = "restart-btn";
+        btn.textContent = "Recommencer la sélection";
+        btn.onclick = restartFlow;
+        document.getElementById("chat-messages").appendChild(btn);
+        scrollToBottom();
+      }
+
+      function restartFlow() {
+        state.step = 0;
+        state.price = null;
+        state.category = null;
+        document.getElementById("chat-messages").innerHTML = "";
+        startFlow();
+      }
+
+      function escHtml(str) {
+        return str.replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[c])
+        );
+      }
+    </script>
+  </body>
+</html>
