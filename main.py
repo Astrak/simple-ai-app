@@ -19,9 +19,9 @@ app.add_middleware(
 # Pydantic model for request body
 class PromptRequest(BaseModel):
     prompt: str
-    model: str = "grok-4"
+    model: str = "grok-3"
     temperature: float = 0.7
-    max_tokens: int = 1024
+    max_tokens: int = 200
 
 # Initialize xAI client (OpenAI compatible)
 client = OpenAI(
