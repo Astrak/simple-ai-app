@@ -3,10 +3,18 @@ from pydantic import BaseModel
 import os
 from openai import OpenAI
 from dotenv import load_dotenv
+from fastapi.middleware.cors import CORSMiddleware
 
 load_dotenv()  # optional: loads XAI_API_KEY from .env
 
 app = FastAPI(title="Simple Grok Proxy API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # or restrict to your domain: ["https://yourdomain.com"]
+    allow_methods=["POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
+)
 
 # Pydantic model for request body
 class PromptRequest(BaseModel):
